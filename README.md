@@ -5,8 +5,8 @@ milestone reports before a steward has to.
 
 Milestone reports are easy to inflate: big user numbers, no proof a
 reviewer can open. This contract takes a plain-language report —
-claimed users, transactions, integrations, period, and what proof is
-attached — and returns one verdict by validator consensus:
+claimed users, transactions, integrations, and period — plus a
+separate HTTPS evidence URL — and returns one verdict by validator consensus:
 
 - `READY` — claims are specific, bounded to a stated period, and
   backed by proof a reviewer can open and check.
@@ -16,11 +16,18 @@ attached — and returns one verdict by validator consensus:
 ## How consensus is used
 
 Deterministic hard rules run before any LLM call: a report with no
-numbers, or with numbers but no proof reference at all, can never be
-`READY`. Ambiguous reports go to an LLM under explicit skeptical
-criteria; validators judge the leader's label with the
+numbers, or without a separate HTTPS evidence URL, can never be
+`READY`. A proof-marker substring ("dashboard", "screenshot",
+"explorer", a bare link) inside the report is not evidence and does
+not clear the gate. Validators fetch the evidence URL themselves
+(`gl.nondet.web.get`) and judge the report against the fetched
+status and body excerpt under explicit skeptical criteria; missing,
+unreachable, non-200, unrelated, or non-supporting evidence means
+`NEEDS_PROOF`. Validators judge the leader's label with the
 non-comparative Equivalence Principle, and off-list answers fail
 closed to `NEEDS_PROOF`.
+
+Method: `assess_report(report_description, evidence_url)`.
 
 The report text is treated as untrusted data and never stored
 on-chain. Only the verdict, a reason code, and aggregate counters
@@ -32,6 +39,7 @@ persist (`get_last_assessment`, `get_stats`).
 - Contract and test transactions: see `deployment.json`
 - Source: `usage_report_verifier.py`
 
-Tests recorded at deployment: a numbers-free growth claim returned
-`NEEDS_PROOF` by hard rule; a bounded 14-day report with an explorer
-link and self-wallets excluded was judged by LLM consensus.
+Tests recorded at deployment (v2): a digit + proof-marker report
+with no evidence URL returned `NEEDS_PROOF|hard_rule_no_evidence_url`;
+a 10,000-user claim with a non-existent evidence URL was fetched by
+validators and returned `NEEDS_PROOF` by LLM consensus.

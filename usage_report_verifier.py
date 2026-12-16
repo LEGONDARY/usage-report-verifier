@@ -14,25 +14,15 @@ from genlayer import *
 #   INFLATED    - claims look exaggerated or self-contradictory
 #
 # Deterministic hard rules run before any LLM call: a report
-# with no numbers, or with numbers but no proof reference at
-# all, can never be READY. The report text is never stored;
-# only verdict, reason code, and counters persist.
+# with no numbers, or without a separate HTTPS evidence URL,
+# can never be READY. A proof-marker substring inside the
+# report is not evidence. Validators fetch the evidence URL
+# themselves and judge the report against the fetched content.
+# The report text is never stored; only verdict, reason code,
+# and counters persist.
 
 VERDICTS = ("READY", "NEEDS_PROOF", "INFLATED")
 
-PROOF_MARKERS = (
-    "http://",
-    "https://",
-    "tx hash",
-    "transaction hash",
-    "explorer",
-    "contract address",
-    "0x",
-    "github",
-    "dashboard",
-    "screenshot",
-    "analytics",
-)
 
 
 class UsageReportVerifier(gl.Contract):
@@ -64,23 +54,41 @@ class UsageReportVerifier(gl.Contract):
         return verdict
 
     @gl.public.write
-    def assess_report(self, report_description: str) -> str:
+    def assess_report(self, report_description: str, evidence_url: str) -> str:
         text = report_description.strip()
         if len(text) == 0:
             raise gl.vm.UserError("report_description must not be empty")
         if len(text) > 1200:
             raise gl.vm.UserError("report_description is too long; use at most 1200 characters")
 
-        lowered = text.lower()
         has_number = any(ch.isdigit() for ch in text)
         if not has_number:
             return self._record("NEEDS_PROOF", "hard_rule_no_numbers")
-        has_proof = any(marker in lowered for marker in PROOF_MARKERS)
-        if not has_proof:
-            return self._record("NEEDS_PROOF", "hard_rule_no_proof_reference")
+        url = evidence_url.strip()
+        if not url.startswith("https://") or len(url) > 500 or " " in url:
+            return self._record("NEEDS_PROOF", "hard_rule_no_evidence_url")
 
         def get_input() -> str:
-            return text
+            # Fetch the referenced evidence; a marker or link in
+            # the report alone never clears the proof gate.
+            try:
+                response = gl.nondet.web.get(url)
+                body = response.body
+                if isinstance(body, bytes):
+                    body_text = body[:12000].decode("utf-8", errors="replace")
+                else:
+                    body_text = str(body)[:12000]
+                fetched = (
+                    "EVIDENCE_URL: " + url
+                    + "\nEVIDENCE_HTTP_STATUS: " + str(response.status)
+                    + "\nEVIDENCE_BODY_EXCERPT:\n" + body_text
+                )
+            except Exception as exc:
+                fetched = (
+                    "EVIDENCE_URL: " + url
+                    + "\nEVIDENCE_FETCH_FAILED: " + type(exc).__name__
+                )
+            return "REPORT:\n" + text + "\n\n" + fetched
 
         rules = (
             "Classify the project usage/milestone report in the input. "
@@ -89,12 +97,15 @@ class UsageReportVerifier(gl.Contract):
             "exaggerated for the project's age and size, contradict "
             "each other, or count bots, self-trades, or one-off "
             "visitors as active users. "
-            "NEEDS_PROOF if claims are plausible but the attached "
-            "proof cannot actually verify them (dead links, "
-            "screenshots without dates, totals without a period). "
+            "NEEDS_PROOF if the fetched evidence is missing, "
+            "unreachable, non-200, unrelated, or cannot actually "
+            "verify the claims. A URL, screenshot claim, dashboard "
+            "word, explorer word, or other proof marker in the "
+            "report is not proof by itself. "
             "READY only if claims are specific, bounded to a stated "
-            "period, and backed by proof a reviewer can open and "
-            "check. When unsure, choose the stricter verdict."
+            "period, and the fetched evidence content itself "
+            "supports the claimed numbers. When unsure, choose "
+            "the stricter verdict."
         )
         raw = gl.eq_principle.prompt_non_comparative(
             get_input,
