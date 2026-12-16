@@ -1,21 +1,21 @@
 {
   "network": "GenLayer Studio Next (studio-devnet, chain 61997)",
   "deployer": "0x071F112Dd741045Bda6Bc4D951ee2cC623A61Df9",
-  "contractAddress": "0xbcefb36892675C06CBC305Cc7fb6d554f4B15276",
-  "deployTx": "0x1eaae1a2c79fd6b9373465fef5043a393cb9dab7b0479202a54a02d9c9fbf167",
+  "contractAddress": "0xEC4535330f411e170307B4ba2363b2F1d6F8acc6",
+  "deployTx": "0x3a92b3d3390affe37cd94a5ecc969f25a5ab84d847ca1263bd145927cfdd306f",
   "tests": [
     {
-      "label": "HARD",
-      "tx": "0xdad3d5ed7c2a77fc3d6adc2ac0707bdb40c8b795c6b9a9b637ab5f7ccebdf03b",
-      "last": "NEEDS_PROOF|hard_rule_no_numbers"
+      "label": "MARKER_ONLY",
+      "tx": "0xab5e2b4d7cc0fa69729b1474be2a5bc6b63f549cfb4264f9a6b61a199de81172",
+      "last": "NEEDS_PROOF|hard_rule_no_evidence_url"
     },
     {
-      "label": "LLM",
-      "tx": "0x48ac97dee24fde65cbef1eeee1ae9b43213c4443f3d2605bdde44bc93d39d8f1",
+      "label": "FAKE_EVIDENCE",
+      "tx": "0x0d002b22b27a35421bf269d6dda58a12f3edb2c4cc0968bf23df6d4eebfe663d",
       "last": "NEEDS_PROOF|llm_consensus_classification"
     }
   ],
   "finalLast": "NEEDS_PROOF|llm_consensus_classification",
   "finalStats": "total=2,ready=0,needs_proof=2,inflated=0",
-  "deployedAt": "2026-12-14T06:28:03.243Z"
+  "deployedAt": "2026-12-16T22:43:51.912Z"
 }
